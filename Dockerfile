@@ -27,7 +27,12 @@ ENV RSNAPSHOT_RETAIN_WEEKLY=4
 ENV RSNAPSHOT_VERBOSE=2
 ENV RSNAPSHOT_LOGLEVEL=3
 
+# The upgrade installs Alpine's security fixes for the packages the base image ships (libcrypto3,
+# busybox, musl), which `apk add` leaves at the base image's versions. An upgraded busybox adds a
+# klogd user that nothing here runs, so it is removed again.
 RUN apk --update --no-cache add rsnapshot mariadb-client mariadb-connector-c && \
+  apk --no-cache upgrade && \
+  (deluser klogd 2>/dev/null; delgroup klogd 2>/dev/null; true) && \
   mkdir -p ${DB_DUMP_LOCATION}
 
 COPY ./build/conf/rsnapshot/rsnapshot.conf /etc/rsnapshot.conf
